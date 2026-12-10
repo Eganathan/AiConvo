@@ -150,7 +150,7 @@ fun RiddleScreen(navController: NavController, viewModel: RiddleViewModel) {
                                             }) {
                                             Icon(
                                                 imageVector = Icons.Filled.PlayArrow,
-                                                contentDescription = ""
+                                                contentDescription = "Read aloud"
                                             )
                                         }
                                     }
@@ -166,7 +166,7 @@ fun RiddleScreen(navController: NavController, viewModel: RiddleViewModel) {
                                             }) {
                                             Icon(
                                                 imageVector = Icons.Filled.Share,
-                                                contentDescription = ""
+                                                contentDescription = "Share"
                                             )
                                         }
                                     }
@@ -293,7 +293,12 @@ fun RiddleScreen(navController: NavController, viewModel: RiddleViewModel) {
 @Composable
 fun ActivityScreenTopBar(title: String, enabled: Boolean = true, onBackPressed: () -> Unit) {
     TopAppBar(
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
         title = { Text(text = title) },
         navigationIcon = {
             DefaultBackButton(enabled = true, onBackPressed = onBackPressed)

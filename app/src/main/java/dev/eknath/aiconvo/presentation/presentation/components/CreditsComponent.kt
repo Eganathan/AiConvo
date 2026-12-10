@@ -39,7 +39,7 @@ private fun CreditComponent() {
             Icon(
                 imageVector = Icons.Default.Favorite,
                 contentDescription = "",
-                tint = Color.Red,
+                tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(15.dp)
             )
         }

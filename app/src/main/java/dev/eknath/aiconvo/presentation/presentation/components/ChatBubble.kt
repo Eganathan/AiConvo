@@ -76,8 +76,8 @@ fun ConversationContentUI(input: Conv) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Icon(
                     imageVector = Icons.Rounded.Warning,
-                    contentDescription = "",
-                    tint = Color.Red,
+                    contentDescription = "Something went wrong",
+                    tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(25.dp)
                 )
                 Text(text = "Sorry,faced some error!", style = MaterialTheme.typography.bodySmall)
@@ -111,7 +111,7 @@ private fun BotHeaderContent(onShare: () -> Unit) {
                 .size(15.dp),
             onClick = onShare
         ) {
-            Icon(imageVector = Icons.Rounded.Share, contentDescription = "")
+            Icon(imageVector = Icons.Rounded.Share, contentDescription = "Share")
         }
     }
 }

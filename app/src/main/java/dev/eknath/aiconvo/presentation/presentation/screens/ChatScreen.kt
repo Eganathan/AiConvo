@@ -162,7 +162,7 @@ internal fun ChatScreen(data: ScreenParams) {
                                 ) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Rounded.Send,
-                                        contentDescription = ""
+                                        contentDescription = "Send"
                                     )
                                 }
                             }

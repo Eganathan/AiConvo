@@ -38,7 +38,7 @@ fun NetworkErrorDialog() {
             Icon(
                 imageVector = Icons.Filled.Warning,
                 contentDescription = "",
-                tint = Color.Red,
+                tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(50.dp)
             )
             Text(text = "Network Issue!", style = MaterialTheme.typography.headlineSmall)

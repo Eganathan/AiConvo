@@ -9,6 +9,6 @@ import androidx.compose.runtime.Composable
 @Composable
 fun DefaultBackButton(enabled: Boolean, onBackPressed: () -> Unit) {
     IconButton(enabled = enabled, onClick = onBackPressed) {
-        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "")
+        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
     }
 }

@@ -85,7 +85,7 @@ internal fun HomeScreen(data: ScreenParams) {
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
                             Icon(
                                 imageVector = Icons.Filled.Menu,
-                                contentDescription = ""
+                                contentDescription = "Open menu"
                             )
                         }
                     },
@@ -98,7 +98,10 @@ internal fun HomeScreen(data: ScreenParams) {
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                 )
             }
@@ -196,6 +199,7 @@ fun MainScreen(navController: NavController) {
                     Image(
                         painter = painterResource(id = R.drawable.divider),
                         contentDescription = "",
+                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
                         modifier = Modifier
                             .height(20.dp)
                     )
@@ -231,6 +235,7 @@ fun HomeListItem(@DrawableRes icon: Int, title: String, onClick: () -> Unit) {
                     painter = painterResource(id = icon),
                     contentDescription = "",
                     alignment = Alignment.Center,
+                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimaryContainer),
                     modifier = Modifier
                         .size(defaultMinHeight / 2)
                         .align(Alignment.Center)

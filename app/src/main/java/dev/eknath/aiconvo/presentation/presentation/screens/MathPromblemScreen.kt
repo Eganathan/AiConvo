@@ -127,7 +127,7 @@ internal fun MathChallengeScreen(data: ScreenParams) {
                                             }) {
                                             Icon(
                                                 imageVector = Icons.Filled.Share,
-                                                contentDescription = ""
+                                                contentDescription = "Share"
                                             )
                                         }
                                     }

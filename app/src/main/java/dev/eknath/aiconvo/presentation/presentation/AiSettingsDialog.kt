@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -56,15 +60,20 @@ fun AiSettingsDialog(
     onSave: (AiSettings) -> Unit,
 ) {
     var draft by remember { mutableStateOf(initial) }
+    var nano by remember { mutableStateOf<OnDeviceAi.Availability?>(null) }
     val provider = draft.provider
 
     Dialog(onDismissRequest = { onDismiss?.invoke() }) {
+        // Surface picks the matching on-colour for everything inside, in light and dark.
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 6.dp,
+        ) {
+        Column(modifier = Modifier.fillMaxWidth().heightIn(max = 640.dp).padding(20.dp)) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 640.dp)
-                .background(Color.White, RoundedCornerShape(16.dp))
-                .padding(16.dp)
+                .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -79,7 +88,7 @@ fun AiSettingsDialog(
                     FilterChip(
                         selected = p == provider,
                         onClick = { draft = draft.copy(provider = p) },
-                        label = { Text(p.label) },
+                        label = { Text(p.chip) },
                     )
                 }
             }
@@ -112,7 +121,7 @@ fun AiSettingsDialog(
                     }
                 }
             } else if (provider.kind == AiProvider.Kind.ON_DEVICE) {
-                OnDeviceSection()
+                OnDeviceSection(onAvailability = { nano = it })
             } else {
                 OutlinedTextField(
                     value = draft.ollamaUrl,
@@ -135,67 +144,54 @@ fun AiSettingsDialog(
                 )
             }
 
-            val enabled = draft.isConfigured
-            Text(
-                text = "Save",
-                textAlign = TextAlign.Center,
-                fontWeight = FontWeight.Bold,
-                color = Color.White.copy(alpha = if (enabled) 1f else 0.6f),
-                fontSize = 24.sp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 2.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .animatedGradientBackground(RoundedCornerShape(10.dp))
-                    .clickable(enabled = enabled) { onSave(draft) }
-            )
+        }
+        Column(modifier = Modifier.padding(top = 12.dp)) {
+            Button(
+                onClick = { onSave(draft) },
+                enabled = draft.isConfigured &&
+                    (provider != AiProvider.GEMINI_NANO || nano == OnDeviceAi.Availability.READY),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            ) { Text("Save") }
             if (onDismiss != null) {
-                Text(
-                    "Cancel",
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().clickable { onDismiss() }.padding(8.dp),
-                )
+                TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
             }
+        }
+        }
         }
     }
 }
 
 @Composable
-private fun OnDeviceSection() {
+private fun OnDeviceSection(onAvailability: (OnDeviceAi.Availability?) -> Unit) {
     var availability by remember { mutableStateOf<OnDeviceAi.Availability?>(null) }
     var progress by remember { mutableStateOf<String?>(null) }
     var recheck by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(recheck) { availability = OnDeviceAi.availability() }
+    LaunchedEffect(recheck) {
+        availability = OnDeviceAi.availability()
+        onAvailability(availability)
+    }
 
     Text("Runs Google's Gemini Nano on this phone: private, free, no API key, works offline.", style = MaterialTheme.typography.bodySmall)
     Text(availability?.message ?: "Checking this phone…", fontWeight = FontWeight.SemiBold)
     progress?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 
     if (availability == OnDeviceAi.Availability.NEEDS_DOWNLOAD) {
-        Text(
-            "Download model",
-            textAlign = TextAlign.Center,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp))
-                .clickable {
-                    scope.launch {
-                        OnDeviceAi.download().collect { status ->
-                            progress = when (status) {
-                                is DownloadStatus.DownloadStarted -> "Starting download…"
-                                is DownloadStatus.DownloadProgress -> "Downloaded ${status.totalBytesDownloaded / 1_000_000} MB"
-                                is DownloadStatus.DownloadCompleted -> "Done".also { recheck++ }
-                                is DownloadStatus.DownloadFailed -> "Download failed: ${status.e.message}"
-                                else -> progress
-                            }
+        OutlinedButton(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                scope.launch {
+                    OnDeviceAi.download().collect { status ->
+                        progress = when (status) {
+                            is DownloadStatus.DownloadStarted -> "Starting download…"
+                            is DownloadStatus.DownloadProgress -> "Downloaded ${status.totalBytesDownloaded / 1_000_000} MB"
+                            is DownloadStatus.DownloadCompleted -> "Done".also { recheck++ }
+                            is DownloadStatus.DownloadFailed -> "Download failed: ${status.e.message}"
                         }
                     }
                 }
-                .padding(10.dp),
-        )
+            },
+        ) { Text("Download model") }
     }
 }

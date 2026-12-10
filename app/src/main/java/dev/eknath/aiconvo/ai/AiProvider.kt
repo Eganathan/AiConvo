@@ -11,15 +11,16 @@ import ai.koog.prompt.llm.LLModel
 /** Where the answers come from. Online providers need an API key; local ones need an address. */
 enum class AiProvider(
     val label: String,
+    val chip: String,
     val kind: Kind,
     val keyUrl: String? = null,
 ) {
-    GEMINI("Google Gemini", Kind.ONLINE, "https://aistudio.google.com/app/apikey"),
-    OPENAI("OpenAI", Kind.ONLINE, "https://platform.openai.com/api-keys"),
-    ANTHROPIC("Anthropic Claude", Kind.ONLINE, "https://console.anthropic.com/settings/keys"),
-    OPENROUTER("OpenRouter (many models)", Kind.ONLINE, "https://openrouter.ai/keys"),
-    OLLAMA("Ollama (your own computer)", Kind.LOCAL_SERVER),
-    GEMINI_NANO("This phone (Gemini Nano)", Kind.ON_DEVICE);
+    GEMINI("Google Gemini", "Gemini", Kind.ONLINE, "https://aistudio.google.com/app/apikey"),
+    OPENAI("OpenAI", "OpenAI", Kind.ONLINE, "https://platform.openai.com/api-keys"),
+    ANTHROPIC("Anthropic Claude", "Claude", Kind.ONLINE, "https://console.anthropic.com/settings/keys"),
+    OPENROUTER("OpenRouter (many models)", "OpenRouter", Kind.ONLINE, "https://openrouter.ai/keys"),
+    OLLAMA("Ollama (your own computer)", "Ollama", Kind.LOCAL_SERVER),
+    GEMINI_NANO("This phone (Gemini Nano)", "On-device", Kind.ON_DEVICE);
 
     enum class Kind { ONLINE, LOCAL_SERVER, ON_DEVICE }
 
