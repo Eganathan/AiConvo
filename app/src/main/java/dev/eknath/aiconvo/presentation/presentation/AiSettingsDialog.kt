@@ -18,6 +18,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -33,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -61,6 +63,26 @@ fun AiSettingsDialog(
 ) {
     var draft by remember { mutableStateOf(initial) }
     var nano by remember { mutableStateOf<OnDeviceAi.Availability?>(null) }
+    var recheck by remember { mutableIntStateOf(0) }
+    var showNanoUnavailable by remember { mutableStateOf(false) }
+
+    // Not every phone has Gemini Nano, so find out as soon as the dialog opens.
+    LaunchedEffect(recheck) { nano = OnDeviceAi.availability() }
+
+    if (showNanoUnavailable) {
+        AlertDialog(
+            onDismissRequest = { showNanoUnavailable = false },
+            title = { Text("Gemini Nano is not available") },
+            text = {
+                Text(
+                    "This phone cannot run Gemini Nano. It needs Android AICore, which only some " +
+                        "phones have (for example recent Pixel and Samsung flagships).\n\n" +
+                        "Choose Gemini, OpenAI, Claude, OpenRouter or Ollama instead."
+                )
+            },
+            confirmButton = { TextButton(onClick = { showNanoUnavailable = false }) { Text("OK") } },
+        )
+    }
     val provider = draft.provider
 
     Dialog(onDismissRequest = { onDismiss?.invoke() }) {
@@ -85,10 +107,18 @@ fun AiSettingsDialog(
 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AiProvider.entries.forEach { p ->
+                    val blocked = p == AiProvider.GEMINI_NANO && nano == OnDeviceAi.Availability.UNSUPPORTED
                     FilterChip(
                         selected = p == provider,
-                        onClick = { draft = draft.copy(provider = p) },
+                        onClick = {
+                            when {
+                                blocked -> showNanoUnavailable = true
+                                p == AiProvider.GEMINI_NANO && nano == null -> Unit // still checking
+                                else -> draft = draft.copy(provider = p)
+                            }
+                        },
                         label = { Text(p.chip) },
+                        modifier = Modifier.alpha(if (blocked) 0.5f else 1f),
                     )
                 }
             }
@@ -121,7 +151,7 @@ fun AiSettingsDialog(
                     }
                 }
             } else if (provider.kind == AiProvider.Kind.ON_DEVICE) {
-                OnDeviceSection(onAvailability = { nano = it })
+                OnDeviceSection(availability = nano, onDownloaded = { recheck++ })
             } else {
                 OutlinedTextField(
                     value = draft.ollamaUrl,
@@ -162,16 +192,9 @@ fun AiSettingsDialog(
 }
 
 @Composable
-private fun OnDeviceSection(onAvailability: (OnDeviceAi.Availability?) -> Unit) {
-    var availability by remember { mutableStateOf<OnDeviceAi.Availability?>(null) }
+private fun OnDeviceSection(availability: OnDeviceAi.Availability?, onDownloaded: () -> Unit) {
     var progress by remember { mutableStateOf<String?>(null) }
-    var recheck by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-
-    LaunchedEffect(recheck) {
-        availability = OnDeviceAi.availability()
-        onAvailability(availability)
-    }
 
     Text("Runs Google's Gemini Nano on this phone: private, free, no API key, works offline.", style = MaterialTheme.typography.bodySmall)
     Text(availability?.message ?: "Checking this phone…", fontWeight = FontWeight.SemiBold)
@@ -186,7 +209,7 @@ private fun OnDeviceSection(onAvailability: (OnDeviceAi.Availability?) -> Unit) 
                         progress = when (status) {
                             is DownloadStatus.DownloadStarted -> "Starting download…"
                             is DownloadStatus.DownloadProgress -> "Downloaded ${status.totalBytesDownloaded / 1_000_000} MB"
-                            is DownloadStatus.DownloadCompleted -> "Done".also { recheck++ }
+                            is DownloadStatus.DownloadCompleted -> "Done".also { onDownloaded() }
                             is DownloadStatus.DownloadFailed -> "Download failed: ${status.e.message}"
                         }
                     }
