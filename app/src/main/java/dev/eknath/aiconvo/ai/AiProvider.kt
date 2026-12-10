@@ -18,9 +18,10 @@ enum class AiProvider(
     OPENAI("OpenAI", Kind.ONLINE, "https://platform.openai.com/api-keys"),
     ANTHROPIC("Anthropic Claude", Kind.ONLINE, "https://console.anthropic.com/settings/keys"),
     OPENROUTER("OpenRouter (many models)", Kind.ONLINE, "https://openrouter.ai/keys"),
-    OLLAMA("Ollama (your own computer)", Kind.LOCAL_SERVER);
+    OLLAMA("Ollama (your own computer)", Kind.LOCAL_SERVER),
+    GEMINI_NANO("This phone (Gemini Nano)", Kind.ON_DEVICE);
 
-    enum class Kind { ONLINE, LOCAL_SERVER }
+    enum class Kind { ONLINE, LOCAL_SERVER, ON_DEVICE }
 
     val needsKey get() = kind == Kind.ONLINE
 
@@ -36,11 +37,15 @@ enum class AiProvider(
                 OpenRouterModels.Gemini2_5Flash,
                 OpenRouterModels.DeepSeekV30324,
             )
-            OLLAMA -> emptyList()
+            OLLAMA, GEMINI_NANO -> emptyList()
         }
 
     val defaultModelId: String
-        get() = if (this == OLLAMA) "llama3.2" else models.first().id
+        get() = when (this) {
+            OLLAMA -> "llama3.2"
+            GEMINI_NANO -> "gemini-nano" // chosen by the system, shown for display only
+            else -> models.first().id
+        }
 
     fun modelFor(id: String): LLModel =
         models.firstOrNull { it.id == id }

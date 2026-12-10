@@ -76,6 +76,9 @@ dependencies {
     implementation(libs.koog.llms.all)
     implementation(libs.koog.openrouter)
 
+    // On-device Gemini Nano through Android AICore (no API key, no network)
+    implementation(libs.mlkit.genai.prompt)
+
     //ksp
     implementation(libs.moshi.kotlin)
     ksp(libs.moshi.kotlin.codegen)

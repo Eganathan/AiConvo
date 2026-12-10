@@ -9,6 +9,7 @@ import ai.koog.prompt.executor.llms.all.simpleOpenRouterExecutor
 import android.util.Log
 import dev.eknath.aiconvo.ai.AiProvider
 import dev.eknath.aiconvo.ai.AiSettings
+import dev.eknath.aiconvo.ai.OnDeviceAi
 
 /** One place that talks to a model. Screens call [generate]; which model answers is a setting. */
 class KoogHelper(private val settings: AiSettings) {
@@ -20,11 +21,13 @@ class KoogHelper(private val settings: AiSettings) {
             AiProvider.ANTHROPIC -> simpleAnthropicExecutor(settings.apiKey)
             AiProvider.OPENROUTER -> simpleOpenRouterExecutor(settings.apiKey)
             AiProvider.OLLAMA -> simpleOllamaAIExecutor(settings.ollamaUrl.trim())
+            AiProvider.GEMINI_NANO -> error("Gemini Nano does not use a Koog executor")
         }
     }
 
     suspend fun generate(prompt: String, systemPrompt: String = ""): String? {
         return try {
+            if (settings.provider == AiProvider.GEMINI_NANO) return OnDeviceAi.generate(prompt, systemPrompt)
             val agent = AIAgent(
                 promptExecutor = executor,
                 llmModel = settings.provider.modelFor(settings.modelId),

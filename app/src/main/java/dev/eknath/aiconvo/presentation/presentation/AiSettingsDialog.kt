@@ -1,6 +1,7 @@
 package dev.eknath.aiconvo.presentation.presentation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,7 +38,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import dev.eknath.aiconvo.ai.AiProvider
+import com.google.mlkit.genai.common.DownloadStatus
 import dev.eknath.aiconvo.ai.AiSettings
+import dev.eknath.aiconvo.ai.OnDeviceAi
+import kotlinx.coroutines.launch
 import dev.eknath.aiconvo.util.animatedGradientBackground
 
 /**
@@ -104,6 +111,8 @@ fun AiSettingsDialog(
                         Text(m.id)
                     }
                 }
+            } else if (provider.kind == AiProvider.Kind.ON_DEVICE) {
+                OnDeviceSection()
             } else {
                 OutlinedTextField(
                     value = draft.ollamaUrl,
@@ -148,5 +157,45 @@ fun AiSettingsDialog(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun OnDeviceSection() {
+    var availability by remember { mutableStateOf<OnDeviceAi.Availability?>(null) }
+    var progress by remember { mutableStateOf<String?>(null) }
+    var recheck by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(recheck) { availability = OnDeviceAi.availability() }
+
+    Text("Runs Google's Gemini Nano on this phone: private, free, no API key, works offline.", style = MaterialTheme.typography.bodySmall)
+    Text(availability?.message ?: "Checking this phone…", fontWeight = FontWeight.SemiBold)
+    progress?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+
+    if (availability == OnDeviceAi.Availability.NEEDS_DOWNLOAD) {
+        Text(
+            "Download model",
+            textAlign = TextAlign.Center,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp))
+                .clickable {
+                    scope.launch {
+                        OnDeviceAi.download().collect { status ->
+                            progress = when (status) {
+                                is DownloadStatus.DownloadStarted -> "Starting download…"
+                                is DownloadStatus.DownloadProgress -> "Downloaded ${status.totalBytesDownloaded / 1_000_000} MB"
+                                is DownloadStatus.DownloadCompleted -> "Done".also { recheck++ }
+                                is DownloadStatus.DownloadFailed -> "Download failed: ${status.e.message}"
+                                else -> progress
+                            }
+                        }
+                    }
+                }
+                .padding(10.dp),
+        )
     }
 }

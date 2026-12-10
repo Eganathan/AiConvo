@@ -16,6 +16,7 @@ data class AiSettings(
         get() = when (provider.kind) {
             AiProvider.Kind.ONLINE -> apiKey.isNotBlank()
             AiProvider.Kind.LOCAL_SERVER -> ollamaUrl.isNotBlank() && modelId.isNotBlank()
+            AiProvider.Kind.ON_DEVICE -> true // whether the phone supports it is checked live, see OnDeviceAi
         }
 
     /** Only online providers need the internet; a computer on the same network does not. */

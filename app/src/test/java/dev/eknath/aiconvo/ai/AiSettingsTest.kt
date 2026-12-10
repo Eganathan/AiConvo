@@ -34,4 +34,11 @@ class AiSettingsTest {
     @Test fun unknownModelNameBecomesACustomModel() {
         assertEquals("qwen3:8b", AiProvider.OLLAMA.modelFor("qwen3:8b").id)
     }
+
+    @Test fun geminiNanoNeedsNothingFromTheUserAndNoInternet() {
+        val s = AiSettings(provider = AiProvider.GEMINI_NANO)
+        assertTrue(s.isConfigured)
+        assertFalse(s.needsInternet)
+        assertFalse(AiProvider.GEMINI_NANO.needsKey)
+    }
 }
