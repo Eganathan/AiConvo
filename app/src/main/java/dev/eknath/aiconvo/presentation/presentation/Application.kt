@@ -1,35 +1,34 @@
 package dev.eknath.aiconvo.presentation.presentation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import dev.eknath.aiconvo.BuildConfig
-import dev.eknath.aiconvo.util.getApiKeyOrDefault
-import dev.eknath.aiconvo.util.setApiKey
+import dev.eknath.aiconvo.ai.loadAiSettings
+import dev.eknath.aiconvo.ai.saveAiSettings
 
 @Composable
 fun Application(modifier: Modifier = Modifier) {
     val context = LocalContext.current
 
-    val prefApiKey = (context.getApiKeyOrDefault() ?: "NO_KEY")
-    val apiKey = remember { mutableStateOf(prefApiKey) }
+    var settings by remember { mutableStateOf(context.loadAiSettings()) }
+    var showSettings by remember { mutableStateOf(false) }
 
-    val showDialog = remember { derivedStateOf { apiKey.value.length < 25 } }
-
-    if (showDialog.value) {
-        APIKeyDialog(
-            showDialog = true,
-            onDismiss = {},
-            onSubmit = {
-                apiKey.value = it
-                context.setApiKey(apiKey.value)
-            }
+    // First run (or a broken setup) cannot be dismissed; afterwards it can be opened from Home.
+    if (!settings.isConfigured || showSettings) {
+        AiSettingsDialog(
+            initial = settings,
+            onDismiss = if (settings.isConfigured) ({ showSettings = false }) else null,
+            onSave = {
+                settings = it
+                context.saveAiSettings(it)
+                showSettings = false
+            },
         )
-        AppNavigation(apiKey.value)
-    } else
-        AppNavigation(apiKey.value)
-}
+    }
 
+    AppNavigation(settings = settings, onOpenSettings = { showSettings = true })
+}

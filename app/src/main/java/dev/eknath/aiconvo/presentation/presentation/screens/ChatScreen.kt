@@ -18,9 +18,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material3.Button
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -50,7 +50,11 @@ import dev.eknath.aiconvo.presentation.presentation.viewmodels.ConvoViewModel
 
 //TODO("Remove this Screen Params")
 @Stable
-data class ScreenParams(val navController: NavController, val viewModel: ConvoViewModel)
+data class ScreenParams(
+    val navController: NavController,
+    val viewModel: ConvoViewModel,
+    val onOpenSettings: () -> Unit = {},
+)
 
 @Composable
 internal fun ChatScreen(data: ScreenParams) {
@@ -96,7 +100,7 @@ internal fun ChatScreen(data: ScreenParams) {
                         data.viewModel.techQuote.value?.author
                     )
 
-                    Divider(modifier = Modifier.fillMaxWidth(0.6f))
+                    HorizontalDivider(modifier = Modifier.fillMaxWidth(0.6f))
                     Spacer(modifier = Modifier.height(25.dp))
                     Button(onClick = { data.viewModel.generateContent("Hello!") }) {
                         Text(text = "Start with a Hello?")
@@ -157,7 +161,7 @@ internal fun ChatScreen(data: ScreenParams) {
                                     }
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Send,
+                                        imageVector = Icons.AutoMirrored.Rounded.Send,
                                         contentDescription = ""
                                     )
                                 }

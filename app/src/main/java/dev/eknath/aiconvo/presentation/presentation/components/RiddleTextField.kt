@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -111,7 +111,7 @@ private fun CharView(
             style = MaterialTheme.typography.headlineLarge.copy(color = MaterialTheme.colorScheme.primary),
             modifier = Modifier.padding(bottom = 2.8.dp),
         )
-        Divider(
+        HorizontalDivider(
             thickness = 3.dp,
             modifier = Modifier.width(50.dp),
             color = (if (char.isNotBlank() && !isCursorVisible) MaterialTheme.colorScheme.primary else if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.inversePrimary)

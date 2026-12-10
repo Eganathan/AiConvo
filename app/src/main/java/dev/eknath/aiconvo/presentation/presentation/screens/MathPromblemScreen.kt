@@ -28,7 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -136,7 +136,7 @@ internal fun MathChallengeScreen(data: ScreenParams) {
                         }
                     }
                     Spacer(modifier = Modifier.height(10.dp))
-                    Divider(
+                    HorizontalDivider(
                         thickness = 5.dp,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
@@ -179,7 +179,7 @@ internal fun MathChallengeScreen(data: ScreenParams) {
                             Text(
                                 text = challenge.data?.explanation.orEmpty(),
                             )
-                            Divider()
+                            HorizontalDivider()
                         } else {
                             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                                 Text(text = "Answer:")

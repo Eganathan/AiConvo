@@ -6,6 +6,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import dev.eknath.aiconvo.ai.AiSettings
 import dev.eknath.aiconvo.presentation.presentation.components.NetworkErrorDialog
 import dev.eknath.aiconvo.presentation.presentation.helpers.NetworkState
 import dev.eknath.aiconvo.presentation.presentation.helpers.networkStateProvider
@@ -25,22 +26,23 @@ enum class ROUTES {
 }
 
 @Composable
-fun AppNavigation(apiKey: String) {
+fun AppNavigation(settings: AiSettings, onOpenSettings: () -> Unit) {
 
-    val koogHelper = remember { KoogHelper(apiKey) }
+    val koogHelper = remember(settings) { KoogHelper(settings) }
 
     val isNetWorkAvailable = networkStateProvider()
 
     val navController = rememberNavController()
-    val parameters = remember {
+    val parameters = remember(koogHelper) {
         ScreenParams(
             navController = navController,
-            viewModel = ConvoViewModel(koogHelper = koogHelper)
+            viewModel = ConvoViewModel(koogHelper = koogHelper),
+            onOpenSettings = onOpenSettings,
         )
     }
 
 
-    if (isNetWorkAvailable.value == NetworkState.Disconnected)
+    if (settings.needsInternet && isNetWorkAvailable.value == NetworkState.Disconnected)
         NetworkErrorDialog()
 
     NavHost(navController = navController, startDestination = ROUTES.HOME.name) {
@@ -50,7 +52,7 @@ fun AppNavigation(apiKey: String) {
             //Riddle ViewModel
             val factory = RiddleViewModelFactory(koogHelper)
             val riddleViewModel =
-                viewModel(modelClass = RiddleViewModel::class.java, factory = factory)
+                viewModel(modelClass = RiddleViewModel::class.java, key = settings.toString(), factory = factory)
 
             RiddleScreen(navController = navController, viewModel = riddleViewModel)
         })

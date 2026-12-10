@@ -25,7 +25,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -90,14 +90,14 @@ internal fun HomeScreen(data: ScreenParams) {
                         }
                     },
                     actions = {
-                        IconButton(onClick = { }) {
+                        IconButton(onClick = data.onOpenSettings) {
                             Icon(
                                 imageVector = Icons.Filled.Settings,
-                                contentDescription = ""
+                                contentDescription = "AI settings"
                             )
                         }
                     },
-                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer
                     )
                 )
@@ -143,7 +143,7 @@ private fun DrawerContent(navController: NavController) {
                 )
             }
 
-            Divider(modifier = Modifier.padding(vertical = 5.dp))
+            HorizontalDivider(modifier = Modifier.padding(vertical = 5.dp))
 
 
 //            val currRoute = navController.visibleEntries.collectAsState().value

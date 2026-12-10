@@ -23,7 +23,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -174,7 +174,7 @@ fun RiddleScreen(navController: NavController, viewModel: RiddleViewModel) {
                             }
                         }
                         Spacer(modifier = Modifier.height(20.dp))
-                        Divider(
+                        HorizontalDivider(
                             thickness = 5.dp,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
