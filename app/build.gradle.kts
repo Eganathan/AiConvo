@@ -78,6 +78,10 @@ dependencies {
 
     // On-device Gemini Nano through Android AICore (no API key, no network)
     implementation(libs.mlkit.genai.prompt)
+    implementation(libs.markdown.renderer.m3)
+    // Koog 1.x ships no HTTP client of its own; without these every provider fails with "No KoogHttpClient.Factory".
+    implementation(libs.koog.http.ktor)
+    implementation(libs.ktor.client.okhttp)
 
     //ksp
     implementation(libs.moshi.kotlin)

@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import dev.eknath.aiconvo.ai.AiException
+import dev.eknath.aiconvo.ai.ChatTurn
 import dev.eknath.aiconvo.presentation.data.models.MathChallenge
 import dev.eknath.aiconvo.presentation.data.models.QuoteData
 import dev.eknath.aiconvo.presentation.data.models.RiddleData
@@ -18,7 +20,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 class ConvoViewModel(
     private val koogHelper: KoogHelper
@@ -56,50 +62,66 @@ class ConvoViewModel(
         fetchATechQuote()
     }
 
+    private var chatJob: Job? = null
+    private val _busy = MutableStateFlow(false)
+
+    /** True while a reply is on its way or being written; the input stays disabled meanwhile. */
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+
     fun generateContent(inputText: String) {
-        val inputConv =
-            Conv(owner = Owner.USER, value = inputText, state = UiState.Success)
-        val aiPreConv = Conv(owner = Owner.AI, value = "", state = UiState.Loading)
+        if (_busy.value || inputText.isBlank()) return
+        _covUiData.update { it + Conv(owner = Owner.USER, value = inputText.trim(), state = UiState.Success) }
+        answer()
+    }
 
-        _covUiData.update {
-            it.plus(inputConv)
-        }
-        _covUiData.update {
-            it.plus(aiPreConv)
-        }
+    /** Asks again after a failure, reusing the same question. */
+    fun retry() {
+        if (_busy.value) return
+        if (_covUiData.value.lastOrNull()?.state != UiState.Error) return
+        _covUiData.update { it.dropLast(1) }
+        answer()
+    }
 
-        viewModelScope.launch {
+    fun stopAnswering() {
+        chatJob?.cancel()
+    }
+
+    private fun answer() {
+        val history = _covUiData.value
+            .filter { it.state == UiState.Success && it.value.isNotBlank() }
+            .map { ChatTurn(fromUser = it.owner == Owner.USER, text = it.value) }
+        val reply = Conv(owner = Owner.AI, value = "", state = UiState.Loading)
+        _covUiData.update { it + reply }
+        _busy.value = true
+
+        chatJob = viewModelScope.launch {
+            fun show(text: String, state: UiState) = _covUiData.update { list ->
+                list.map { if (it.id == reply.id) Conv(reply.id, Owner.AI, text, state) else it }
+            }
             try {
-                val responseText = prompt(inputText)
-                if (responseText != null) {
-                    _covUiData.update {
-                        it.dropLast(1)
-                    }
-                    _covUiData.update {
-                        it.plus(
-                            Conv(
-                                id = aiPreConv.id,
-                                owner = aiPreConv.owner,
-                                value = responseText,
-                                state = UiState.Success
-                            )
-                        )
+                var latest = ""
+                withTimeout(CHAT_TIMEOUT_MS) {
+                    koogHelper.chat(history).collect { partial ->
+                        latest = partial
+                        show(partial, UiState.Success)
                     }
                 }
+                if (latest.isBlank()) show("The model sent back an empty answer. Try again.", UiState.Error)
+            } catch (e: CancellationException) {
+                if (e is TimeoutCancellationException) {
+                    show("The reply took too long. Try again.", UiState.Error)
+                } else {
+                    // Stop pressed (or the screen went away): keep what was written, drop an empty bubble.
+                    _covUiData.update { list -> list.filterNot { it.id == reply.id && it.value.isBlank() } }
+                    throw e
+                }
+            } catch (e: AiException) {
+                show(e.message ?: "Something went wrong.", UiState.Error)
             } catch (e: Exception) {
-                _covUiData.update {
-                    it.minus(aiPreConv)
-                }
-                _covUiData.update {
-                    it.plus(
-                        Conv(
-                            id = aiPreConv.id,
-                            owner = aiPreConv.owner,
-                            value = e.localizedMessage ?: "Something Went Wrong!",
-                            state = UiState.Error
-                        )
-                    )
-                }
+                Log.e("ConvoViewModel", "chat failed", e)
+                show(e.localizedMessage ?: "Something went wrong.", UiState.Error)
+            } finally {
+                _busy.value = false
             }
         }
     }
@@ -199,7 +221,7 @@ data class Content<T>(
 
 //datas
 class Conv(
-    val id: Long = System.currentTimeMillis(),
+    val id: Long = nextConvId(),
     val owner: Owner,
     val value: String,
     val state: UiState
@@ -207,9 +229,17 @@ class Conv(
 
 enum class Owner { AI, USER }
 
+private val convIds = java.util.concurrent.atomic.AtomicLong(0)
+private fun nextConvId(): Long = convIds.incrementAndGet()
 
+private const val CHAT_TIMEOUT_MS = 120_000L
+
+
+/** Pulls the JSON object out of a model reply, ignoring code fences and chatter around it. */
 fun String.cleanJson(): String {
-    return this.replace("`", "").replace("json", "")
+    val start = indexOf('{')
+    val end = lastIndexOf('}')
+    return if (start in 0 until end) substring(start, end + 1) else trim()
 }
 
 

@@ -16,6 +16,8 @@ moshiKotlinCodegen = "1.15.2"
 navigationCompose = "2.10.2"
 ksp = "2.3.15"
 mlkitGenaiPrompt = "1.0.0"
+markdownRenderer = "0.46.0"
+ktor = "3.6.2"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -35,8 +37,11 @@ androidx-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-man
 androidx-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-material3 = { group = "androidx.compose.material3", name = "material3" }
 koog-llms-all = { module = "ai.koog:prompt-executor-llms-all", version.ref = "koogBeta" }
+koog-http-ktor = { module = "ai.koog:http-client-ktor", version.ref = "koogAgents" }
+ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 koog-openrouter = { module = "ai.koog:prompt-executor-openrouter-client", version.ref = "koogAgents" }
 androidx-material-icons-core = { group = "androidx.compose.material", name = "material-icons-core" }
+markdown-renderer-m3 = { module = "com.mikepenz:multiplatform-markdown-renderer-m3", version.ref = "markdownRenderer" }
 mlkit-genai-prompt = { module = "com.google.mlkit:genai-prompt", version.ref = "mlkitGenaiPrompt" }
 koog-agents = { module = "ai.koog:koog-agents", version.ref = "koogAgents" }
 moshi-kotlin = { module = "com.squareup.moshi:moshi-kotlin", version.ref = "moshiKotlin" }

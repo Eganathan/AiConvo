@@ -1,7 +1,16 @@
 package dev.eknath.aiconvo.presentation.presentation.screens
 
-import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -60,8 +69,16 @@ data class ScreenParams(
 internal fun ChatScreen(data: ScreenParams) {
 
     val chatContent by data.viewModel.covUiData.collectAsState()
-    var promt by remember { mutableStateOf(TextFieldValue()) }
+    val busy by data.viewModel.busy.collectAsState()
+    var prompt by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
+
+    fun send() {
+        if (prompt.isNotBlank() && !busy) {
+            data.viewModel.generateContent(prompt)
+            prompt = ""
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -70,119 +87,88 @@ internal fun ChatScreen(data: ScreenParams) {
                 enabled = true,
                 onBackPressed = { data.navController.navigateUp() })
         }
-    ) {
-        Box(
+    ) { padding ->
+        Column(
             modifier = Modifier
-                .padding(it)
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePadding()
                 .fillMaxSize()
         ) {
-            if (chatContent.isNotEmpty()) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    state = listState,
-                    verticalArrangement = Arrangement.Bottom
-                ) {
-                    items(items = chatContent.sortedBy { it.id }) {
-                        ConversationContentUI(it)
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                if (chatContent.isNotEmpty()) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        state = listState,
+                        contentPadding = PaddingValues(vertical = 8.dp),
+                    ) {
+                        items(items = chatContent, key = { it.id }) {
+                            ConversationContentUI(
+                                input = it,
+                                isLast = it.id == chatContent.last().id,
+                                busy = busy,
+                                onRetry = data.viewModel::retry
+                            )
+                        }
                     }
-                    item { Spacer(modifier = Modifier.height(60.dp)) }
-
-                }
-            } else {
-//            Row { ActivitiesOptions({ data.navController.navigate(route = it.routes.name) }) }
-                Column(
-                    modifier = Modifier.align(Alignment.Center),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-
-                    QuoteCard( //todo add a share,reload and save options
-                        data.viewModel.techQuote.value?.quote,
-                        data.viewModel.techQuote.value?.author
-                    )
-
-                    HorizontalDivider(modifier = Modifier.fillMaxWidth(0.6f))
-                    Spacer(modifier = Modifier.height(25.dp))
-                    Button(onClick = { data.viewModel.generateContent("Hello!") }) {
-                        Text(text = "Start with a Hello?")
+                } else {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        QuoteCard(
+                            data.viewModel.techQuote.value?.quote,
+                            data.viewModel.techQuote.value?.author
+                        )
+                        HorizontalDivider(modifier = Modifier.fillMaxWidth(0.6f))
+                        Spacer(modifier = Modifier.height(25.dp))
+                        Button(onClick = { data.viewModel.generateContent("Hello!") }) {
+                            Text(text = "Start with a Hello?")
+                        }
                     }
-
                 }
             }
 
-            Box(
+            Row(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxSize()
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .wrapContentHeight()
-                        .fillMaxWidth()
-                        .padding(horizontal = 2.dp, vertical = 2.dp)
-                        .clip(RoundedCornerShape(5.dp))
-                        .border(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.primary,
-                            shape = RoundedCornerShape(5.dp)
-                        )
-                ) {
-
-                    TextField(
-                        enabled = chatContent.lastOrNull()?.state != UiState.Loading,
-                        value = promt,
-                        placeholder = { Text(text = "Please type your question here...") },
-                        onValueChange = { promt = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        maxLines = 3,
-                        keyboardOptions = KeyboardOptions(
-                            imeAction = ImeAction.Done,
-                            autoCorrect = true
-                        ),
-                        keyboardActions = KeyboardActions(onDone = {
-                            if (promt.text.isNotBlank() && chatContent.lastOrNull()?.state != UiState.Loading) {
-                                data.viewModel::generateContent.invoke(promt.text)
-                                promt = TextFieldValue()
-                            }
-                        }),
-                        trailingIcon = {
-                            Box {
-                                Button(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .wrapContentSize()
-                                        .padding(end = 5.dp),
-                                    shape = RoundedCornerShape(5.dp),
-                                    enabled = (promt.text.isNotBlank() && chatContent.lastOrNull()?.state != UiState.Loading),
-                                    onClick = {
-                                        data.viewModel::generateContent.invoke(promt.text)
-                                        promt = TextFieldValue("")
-
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.Send,
-                                        contentDescription = "Send"
-                                    )
-                                }
-                            }
-                        },
-                        colors = TextFieldDefaults.colors(
-                            unfocusedIndicatorColor = Color.Transparent,
-                            focusedIndicatorColor = Color.Transparent
-                        )
-                    )
+                OutlinedTextField(
+                    value = prompt,
+                    onValueChange = { prompt = it },
+                    modifier = Modifier.weight(1f),
+                    enabled = !busy,
+                    placeholder = { Text("Ask anything") },
+                    shape = RoundedCornerShape(28.dp),
+                    maxLines = 5,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Send
+                    ),
+                    keyboardActions = KeyboardActions(onSend = { send() }),
+                )
+                if (busy) {
+                    FilledTonalIconButton(
+                        onClick = data.viewModel::stopAnswering,
+                        modifier = Modifier.size(56.dp)
+                    ) { Icon(Icons.Rounded.Close, contentDescription = "Stop") }
+                } else {
+                    FilledIconButton(
+                        onClick = ::send,
+                        enabled = prompt.isNotBlank(),
+                        modifier = Modifier.size(56.dp)
+                    ) { Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send") }
                 }
             }
         }
 
-        LaunchedEffect(key1 = chatContent) {
-            listState.scrollToItem((chatContent.size))
-        }
-
-        LaunchedEffect(key1 = data.viewModel.techQuote) {
-            if (data.viewModel.techQuote.value == null)
-                data.viewModel.techQuote
+        // Follow the reply as it is written, but only while the newest message is being added.
+        val last = chatContent.lastOrNull()
+        LaunchedEffect(chatContent.size, last?.value?.length) {
+            if (chatContent.isNotEmpty()) listState.scrollToItem(chatContent.lastIndex, scrollOffset = Int.MAX_VALUE)
         }
     }
 }

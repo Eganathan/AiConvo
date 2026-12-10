@@ -5,6 +5,7 @@ import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Generation
 import com.google.mlkit.genai.prompt.GenerativeModel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /**
  * Gemini Nano running on the phone itself through Android AICore (ML Kit GenAI Prompt API).
@@ -14,7 +15,7 @@ object OnDeviceAi {
 
     enum class Availability(val message: String) {
         READY("Ready. Answers are made on this phone, even offline."),
-        NEEDS_DOWNLOAD("Supported. The model has to be downloaded once first."),
+        NEEDS_DOWNLOAD("This phone supports Gemini Nano. Android fetches the model once (use Wi-Fi); after that it runs offline."),
         DOWNLOADING("The model is downloading in the background."),
         UNSUPPORTED("This phone cannot run Gemini Nano. Pick another provider."),
     }
@@ -38,5 +39,14 @@ object OnDeviceAi {
     suspend fun generate(prompt: String, systemPrompt: String = ""): String? {
         val full = if (systemPrompt.isBlank()) prompt else "$systemPrompt\n\n$prompt"
         return model.generateContent(full).candidates.firstOrNull()?.text
+    }
+
+    /** Streams the answer as it is written. Each emission is the text so far, not a fragment. */
+    fun stream(prompt: String): Flow<String> {
+        var sofar = ""
+        return model.generateContentStream(prompt).map { r ->
+            sofar += r.candidates.firstOrNull()?.text.orEmpty()
+            sofar
+        }
     }
 }
